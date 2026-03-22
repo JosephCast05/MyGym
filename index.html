@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Athlete Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; min-height: 100vh; }
+        .glass-panel { background: #18181b; border: 1px solid #27272a; }
+        .input-dark { background: #09090b; border: 1px solid #3f3f46; color: white; transition: all 0.3s; }
+        .input-dark:focus { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); outline: none; }
+        .btn-energetic { background: #10b981; color: #022c22; font-weight: 800; transition: all 0.2s; }
+        .btn-energetic:hover { background: #34d399; transform: scale(0.98); }
+        .accent-border { border-left: 4px solid #10b981; }
+    </style>
+</head>
+<body class="flex flex-col items-center p-4 md:p-8">
+
+    <div id="login-screen" class="w-full max-w-md mt-20">
+        <div class="glass-panel p-8 rounded-3xl shadow-2xl">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-black tracking-tighter text-white mb-2 uppercase">
+                    <span class="text-emerald-500">Athlete</span> Portal
+                </h1>
+                <p class="text-zinc-500 text-sm tracking-wide">Enter your credentials</p>
+            </div>
+            <div class="space-y-5">
+                <input type="email" id="email" placeholder="Email Address" class="input-dark w-full p-4 rounded-xl">
+                <input type="password" id="password" placeholder="Password" class="input-dark w-full p-4 rounded-xl">
+                <button onclick="handleLogin()" id="login-btn" class="btn-energetic w-full p-4 rounded-xl uppercase tracking-widest text-lg shadow-lg shadow-emerald-500/20">
+                    Enter Gym
+                </button>
+                <p id="error-msg" class="text-red-500 text-sm text-center font-bold hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="change-password-screen" class="hidden w-full max-w-md mt-20">
+        <div class="glass-panel p-8 rounded-3xl shadow-2xl border-t-4 border-yellow-500">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-black tracking-tight text-white uppercase">Security Notice</h2>
+                <p class="text-zinc-400 text-sm mt-2">You must change your default password to continue.</p>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="new-password" placeholder="New Password (min. 6 chars)" class="input-dark w-full p-4 rounded-xl text-center">
+                <button onclick="submitNewPassword()" id="change-pass-btn" class="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-4 rounded-xl uppercase tracking-widest text-lg transition">
+                    UPDATE & PROCEED
+                </button>
+                <p id="cp-error-msg" class="text-red-500 text-sm text-center font-bold hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="hidden w-full max-w-5xl space-y-8">
+        <header class="glass-panel p-6 rounded-3xl flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h2 class="text-3xl font-black text-white uppercase" id="welcome-name">Welcome</h2>
+                <p class="text-emerald-400 italic mt-1 font-medium" id="motivation-msg">"Loading motivation..."</p>
+            </div>
+            <button onclick="location.reload()" class="text-zinc-500 hover:text-emerald-500 font-bold text-sm tracking-widest uppercase transition">Log Out</button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="glass-panel p-8 rounded-3xl accent-border">
+                <h3 class="text-zinc-500 font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span class="text-emerald-500 text-xl">⚡</span> Workout Plan
+                </h3>
+                <div id="workout-list" class="text-zinc-300 whitespace-pre-line leading-relaxed text-lg"></div>
+            </div>
+
+            <div class="glass-panel p-8 rounded-3xl border-l-4 border-cyan-500">
+                <h3 class="text-zinc-500 font-black uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <span class="text-cyan-500 text-xl">🔋</span> Nutrition
+                </h3>
+                <div id="diet-info" class="text-zinc-300 whitespace-pre-line leading-relaxed text-lg"></div>
+            </div>
+
+            <div class="md:col-span-2 glass-panel p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-center border border-zinc-800 bg-zinc-900/50">
+                <div class="mb-4 sm:mb-0 text-center sm:text-left">
+                    <h3 class="text-zinc-500 font-bold uppercase tracking-wider text-sm mb-1">Personal Trainer</h3>
+                    <p class="text-xl font-bold text-white" id="pt-email">pt@gym.com</p>
+                </div>
+                <a id="pt-link" href="#" class="bg-white text-black hover:bg-zinc-200 px-8 py-3 rounded-xl font-black uppercase tracking-widest transition">
+                    Message PT
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbzV2LHaDKyDNRRS2eDghAd5URf10im87AzCnVSHt8Z3FQ_Q9SnyLoylLdUm5UUNY8Ba/exec";
+
+        let loggedUserEmail = ""; 
+        let pendingDashboardData = null;
+
+        async function api(action, data = {}) {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...data }) });
+            return await res.json();
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+            const btn = document.getElementById('login-btn');
+            const err = document.getElementById('error-msg');
+
+            btn.innerText = "AUTHENTICATING...";
+            err.classList.add('hidden');
+
+            try {
+                const res = await api('login', { email, password: pass });
+                if (res.success) {
+                    if (res.requirePasswordChange) {
+                        loggedUserEmail = email;
+                        pendingDashboardData = res;
+                        document.getElementById('login-screen').classList.add('hidden');
+                        document.getElementById('change-password-screen').classList.remove('hidden');
+                    } else {
+                        renderDashboard(res);
+                    }
+                } else {
+                    err.innerText = res.message;
+                    err.classList.remove('hidden');
+                    btn.innerText = "ENTER GYM";
+                }
+            } catch (e) {
+                err.innerText = "Connection error. Please try again.";
+                err.classList.remove('hidden');
+                btn.innerText = "ENTER GYM";
+            }
+        }
+
+        async function submitNewPassword() {
+            const newPass = document.getElementById('new-password').value;
+            const btn = document.getElementById('change-pass-btn');
+            const err = document.getElementById('cp-error-msg');
+            
+            if(newPass.length < 6) { 
+                err.innerText = "Password must be at least 6 characters."; 
+                err.classList.remove('hidden'); 
+                return; 
+            }
+            
+            btn.innerText = "UPDATING..."; 
+            err.classList.add('hidden');
+            
+            try {
+                const res = await api('changePassword', { role: 'User', email: loggedUserEmail, newPassword: newPass });
+                if(res.success) {
+                    document.getElementById('change-password-screen').classList.add('hidden');
+                    renderDashboard(pendingDashboardData);
+                } else {
+                    err.innerText = res.message; 
+                    err.classList.remove('hidden'); 
+                    btn.innerText = "UPDATE & PROCEED";
+                }
+            } catch(e) {
+                err.innerText = "Connection error. Please try again."; 
+                err.classList.remove('hidden'); 
+                btn.innerText = "UPDATE & PROCEED";
+            }
+        }
+
+        function renderDashboard(data) {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('dashboard-screen').classList.remove('hidden');
+
+            document.getElementById('welcome-name').innerText = `WELCOME, ${data.name}`;
+            document.getElementById('motivation-msg').innerText = `"${data.message}"`;
+            document.getElementById('workout-list').innerText = data.exercises;
+            document.getElementById('diet-info').innerText = data.diet;
+            
+            const pt = data.pt || "Unassigned";
+            document.getElementById('pt-email').innerText = pt;
+            if (pt !== "Unassigned") {
+                document.getElementById('pt-link').href = `mailto:${pt}?subject=Athlete Support: ${data.name}`;
+            } else {
+                document.getElementById('pt-link').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

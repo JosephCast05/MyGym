@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; min-height: 100vh; }
+        .glass-panel { background: #18181b; border: 1px solid #27272a; }
+        .input-dark { background: #09090b; border: 1px solid #3f3f46; color: white; transition: all 0.3s; }
+        .input-dark:focus { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); outline: none; }
+        .btn-energetic { background: #10b981; color: #022c22; font-weight: 700; transition: all 0.2s; }
+        .btn-energetic:hover { background: #34d399; transform: translateY(-1px); }
+        .btn-danger { background: #ef4444; color: white; font-weight: 700; transition: all 0.2s; }
+        .btn-danger:hover { background: #dc2626; }
+    </style>
+</head>
+<body class="flex flex-col items-center p-6 md:p-10">
+
+    <div id="login-screen" class="w-full max-w-md mt-20">
+        <div class="glass-panel p-8 rounded-3xl shadow-2xl border-t-4 border-emerald-500">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-extrabold tracking-tight text-white mb-2 uppercase"><span class="text-emerald-500">GYM</span> CONTROL</h1>
+                <p class="text-zinc-500 text-sm tracking-wide uppercase">Restricted Access</p>
+            </div>
+            <div class="space-y-4">
+                <input type="email" id="admin-email" placeholder="Admin Email" class="input-dark w-full p-4 rounded-xl text-center">
+                <input type="password" id="admin-pass" placeholder="Password" class="input-dark w-full p-4 rounded-xl text-center">
+                <button onclick="handleAdminLogin()" id="login-btn" class="btn-energetic w-full p-4 rounded-xl uppercase tracking-widest text-lg shadow-lg">AUTHORIZE</button>
+                <button onclick="forgotPassword()" class="w-full text-center text-sm text-zinc-500 hover:text-emerald-500 transition pt-2">Forgot Password?</button>
+                <p id="error-msg" class="text-red-500 text-sm text-center font-bold hidden"></p>
+                <p id="success-msg" class="text-emerald-400 text-sm text-center font-bold hidden"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="hidden w-full max-w-7xl mx-auto">
+        <header class="mb-12 border-b border-zinc-800 pb-6 flex justify-between items-end">
+            <div>
+                <h1 class="text-4xl font-extrabold tracking-tight text-white mb-1 uppercase"><span class="text-emerald-500">GYM</span> CONTROL</h1>
+                <p class="text-zinc-400 uppercase tracking-wider text-sm">Welcome, <span id="admin-name-display" class="text-white">Admin</span></p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="status-toast" class="hidden px-4 py-2 rounded-lg text-sm font-bold"></div>
+                <button onclick="location.reload()" class="text-zinc-500 hover:text-red-500 font-bold text-sm tracking-widest uppercase transition">LOCK SYSTEM</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <section class="space-y-6">
+                <h2 class="text-2xl font-bold border-l-4 border-emerald-500 pl-3 uppercase">Members</h2>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-4">Register Member</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="u-name" placeholder="Full Name" class="input-dark p-3 rounded-lg w-full">
+                        <input type="email" id="u-email" placeholder="Email Address" class="input-dark p-3 rounded-lg w-full">
+                        <input type="password" id="u-pass" placeholder="Initial Password" class="col-span-2 input-dark p-3 rounded-lg w-full">
+                    </div>
+                    <button onclick="createUser()" class="btn-energetic w-full py-3 rounded-lg uppercase tracking-wider">Add Member</button>
+                    <p class="text-xs text-zinc-500 text-center mt-3">Member will be forced to change password on first login.</p>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-4">Directory</h3>
+                    <div id="user-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-2"></div>
+                </div>
+            </section>
+
+            <section class="space-y-6">
+                <h2 class="text-2xl font-bold border-l-4 border-indigo-500 pl-3 uppercase">Trainers</h2>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-4">Recruit Trainer</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="t-name" placeholder="Trainer Name" class="input-dark p-3 rounded-lg w-full">
+                        <input type="email" id="t-email" placeholder="Trainer Email" class="input-dark p-3 rounded-lg w-full">
+                        <input type="password" id="t-pass" placeholder="Initial Password" class="col-span-2 input-dark p-3 rounded-lg w-full">
+                    </div>
+                    <button onclick="createTrainer()" class="w-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-3 rounded-lg uppercase tracking-wider transition">Add Trainer</button>
+                    <p class="text-xs text-zinc-500 text-center mt-3">Trainer will be forced to change password on first login.</p>
+                </div>
+                <div class="glass-panel p-6 rounded-2xl">
+                    <h3 class="text-sm font-bold text-zinc-500 uppercase tracking-wider mb-4">Active Roster</h3>
+                    <div id="trainer-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-2"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbzV2LHaDKyDNRRS2eDghAd5URf10im87AzCnVSHt8Z3FQ_Q9SnyLoylLdUm5UUNY8Ba/exec";
+        
+        let users = [], trainers = [];
+
+        async function api(action, data = {}) {
+            const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action, ...data }) });
+            return await res.json();
+        }
+
+        async function forgotPassword() {
+            const email = document.getElementById('admin-email').value;
+            const err = document.getElementById('error-msg');
+            const suc = document.getElementById('success-msg');
+            if(!email) { err.innerText = "Please enter your email first."; err.classList.remove('hidden'); return; }
+            
+            err.classList.add('hidden');
+            suc.innerText = "Sending email...";
+            suc.classList.remove('hidden');
+
+            const res = await api('resetAdminPassword', { email });
+            if(res.success) {
+                suc.innerText = res.message;
+            } else {
+                suc.classList.add('hidden');
+                err.innerText = res.message;
+                err.classList.remove('hidden');
+            }
+        }
+
+        async function handleAdminLogin() {
+            const email = document.getElementById('admin-email').value;
+            const pass = document.getElementById('admin-pass').value;
+            const btn = document.getElementById('login-btn');
+            const err = document.getElementById('error-msg');
+            document.getElementById('success-msg').classList.add('hidden');
+
+            btn.innerText = "VERIFYING..."; err.classList.add('hidden');
+
+            try {
+                const res = await api('adminLogin', { email, password: pass });
+                if (res.success) {
+                    document.getElementById('admin-name-display').innerText = res.adminName;
+                    document.getElementById('login-screen').classList.add('hidden');
+                    document.getElementById('dashboard-screen').classList.remove('hidden');
+                    await loadData();
+                } else {
+                    err.innerText = res.message; err.classList.remove('hidden'); btn.innerText = "AUTHORIZE";
+                }
+            } catch (e) {
+                err.innerText = "Connection error."; err.classList.remove('hidden'); btn.innerText = "AUTHORIZE";
+            }
+        }
+
+        function showToast(msg, isSuccess = true) {
+            const toast = document.getElementById('status-toast');
+            toast.innerText = msg;
+            toast.className = `px-4 py-2 rounded-lg text-sm font-bold border ${isSuccess ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        async function loadData() {
+            const [uRes, tRes] = await Promise.all([api('getAllUsers'), api('getAllTrainers')]);
+            if(uRes.success) users = uRes.users;
+            if(tRes.success) trainers = tRes.trainers;
+            renderUsers(); renderTrainers();
+        }
+
+        function renderUsers() {
+            const list = document.getElementById('user-list');
+            const sortedUsers = [...users].sort((a, b) => {
+                if (a.pt === 'Unassigned' && b.pt !== 'Unassigned') return -1;
+                if (a.pt !== 'Unassigned' && b.pt === 'Unassigned') return 1;
+                return 0;
+            });
+
+            list.innerHTML = sortedUsers.map(u => {
+                const isUnassigned = u.pt === 'Unassigned';
+                const borderClass = isUnassigned ? 'border-red-500 bg-red-900/10' : 'border-zinc-800 bg-zinc-900';
+                return `
+                <div class="p-4 rounded-xl border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${borderClass}">
+                    <div><div class="font-bold text-white text-lg flex items-center gap-2">${u.name} ${isUnassigned ? '<span class="bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider">Needs PT</span>' : ''}</div><div class="text-xs text-zinc-400">${u.email}</div></div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <select onchange="assignPT('${u.email}', this.value)" class="input-dark p-2 rounded text-sm w-full sm:w-auto ${isUnassigned ? 'border-red-500' : ''}">
+                            <option value="Unassigned">Unassigned</option>
+                            ${trainers.map(t => `<option value="${t.email}" ${u.pt === t.email ? 'selected' : ''}>${t.name}</option>`).join('')}
+                        </select>
+                        <button onclick="deleteUser('${u.email}')" class="btn-danger p-2 rounded" title="Delete">✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderTrainers() {
+            const list = document.getElementById('trainer-list');
+            list.innerHTML = trainers.map(t => `<div class="p-4 bg-zinc-900 rounded-xl border border-zinc-800 flex justify-between items-center"><div><div class="font-bold text-white text-lg">${t.name}</div><div class="text-xs text-zinc-500">${t.email}</div></div><button onclick="deleteTrainer('${t.email}')" class="btn-danger p-2 rounded px-4 text-sm">✕</button></div>`).join('');
+        }
+
+        async function createUser() {
+            const data = { name: document.getElementById('u-name').value, email: document.getElementById('u-email').value, password: document.getElementById('u-pass').value };
+            if(!data.name || !data.email || !data.password) return showToast("Fill all fields", false);
+            const res = await api('addNewUser', { userData: data });
+            showToast(res.message, res.success);
+            if(res.success) { document.getElementById('u-name').value = ''; document.getElementById('u-email').value = ''; document.getElementById('u-pass').value = ''; loadData(); }
+        }
+
+        async function createTrainer() {
+            const data = { name: document.getElementById('t-name').value, email: document.getElementById('t-email').value, password: document.getElementById('t-pass').value };
+            if(!data.name || !data.email || !data.password) return showToast("Fill all fields", false);
+            const res = await api('addTrainer', { trainerData: data });
+            showToast(res.message, res.success);
+            if(res.success) { document.getElementById('t-name').value = ''; document.getElementById('t-email').value = ''; document.getElementById('t-pass').value = ''; loadData(); }
+        }
+
+        async function assignPT(userEmail, ptEmail) { const res = await api('assignPT', { userEmail, ptEmail }); showToast(res.message, res.success); if(res.success) loadData(); }
+        async function deleteUser(email) { if(!confirm(`Delete member ${email}?`)) return; const res = await api('deleteUser', { email }); showToast(res.message, res.success); if(res.success) loadData(); }
+        async function deleteTrainer(email) { if(!confirm(`Remove trainer ${email}?`)) return; const res = await api('deleteTrainer', { email }); showToast(res.message, res.success); if(res.success) loadData(); }
+    </script>
+</body>
+</html>
